@@ -1,15 +1,9 @@
 import "./global.css";
-import { StyleSheet, Text, View } from 'react-native'
-import React from 'react'
+import React from 'react';
+import { AppNavigator } from './src/navigation/AppNavigator';
 
 const App = () => {
-  return (
-    <View>
-      <Text className='text-red-500 text-3xl'>App</Text>
-    </View>
-  )
-}
+  return <AppNavigator />;
+};
 
-export default App
-
-const styles = StyleSheet.create({})
+export default App;
