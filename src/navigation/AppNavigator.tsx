@@ -1,17 +1,18 @@
 import { NavigationContainer } from "@react-navigation/native"
 import { MainNavigator } from "./MainNavigator";
 import { AuthNavigator } from "./AuthNavigator";
+import { useAuthStore } from "../store/useAuthStore";
 
 
 
-const isAuth=false;
-export const AppNavigator=()=>{
-    return(
+export const AppNavigator = () => {
+    const { isAuthenticated } = useAuthStore()
+    return (
         <NavigationContainer>
-            {isAuth?(
-                <MainNavigator/>
-            ):(
-                <AuthNavigator/>
+            {isAuthenticated ? (
+                <MainNavigator />
+            ) : (
+                <AuthNavigator />
             )}
         </NavigationContainer>
     )

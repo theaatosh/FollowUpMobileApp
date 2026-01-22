@@ -7,9 +7,13 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Alert,
+  ActivityIndicator,
 } from 'react-native';
-import {SafeAreaView} from "react-native-safe-area-context"
+import { SafeAreaView } from "react-native-safe-area-context"
 import Icon from 'react-native-vector-icons/Ionicons';
+import authService from '../../services/authService';
+import { useAuthStore } from '../../store/useAuthStore';
 
 export default function SignupScreen({ navigation }: any) {
   const [fullName, setFullName] = useState('');
@@ -19,10 +23,54 @@ export default function SignupScreen({ navigation }: any) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreeToTerms, setAgreeToTerms] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSignup = () => {
-    // Add your signup logic here
-    console.log('Signup:', { fullName, email, password, confirmPassword, agreeToTerms });
+  const { login } = useAuthStore();
+
+  const handleSignup = async () => {
+    // Validation
+    if (!fullName.trim()) {
+      Alert.alert('Error', 'Please enter your full name');
+      return;
+    }
+    if (!email.trim()) {
+      Alert.alert('Error', 'Please enter your email');
+      return;
+    }
+    if (!password.trim()) {
+      Alert.alert('Error', 'Please enter a password');
+      return;
+    }
+    if (password.length < 6) {
+      Alert.alert('Error', 'Password must be at least 6 characters');
+      return;
+    }
+    if (password !== confirmPassword) {
+      Alert.alert('Error', 'Passwords do not match');
+      return;
+    }
+    if (!agreeToTerms) {
+      Alert.alert('Error', 'Please agree to the Terms of Service');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const response = await authService.register({
+        name: fullName.trim(),
+        email: email.trim(),
+        password,
+      });
+
+      // Update Zustand store
+      login(response.user, response.accessToken);
+
+      // Navigation will be handled by your auth flow
+    } catch (error: any) {
+      Alert.alert('Registration Failed', error.message || 'Could not create account');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -45,7 +93,7 @@ export default function SignupScreen({ navigation }: any) {
               >
                 <Icon name="arrow-back" size={24} color="#2E241F" />
               </TouchableOpacity>
-              
+
               <Text className="text-4xl font-bold text-foreground mb-3">
                 Create Account
               </Text>
@@ -166,11 +214,10 @@ export default function SignupScreen({ navigation }: any) {
                 onPress={() => setAgreeToTerms(!agreeToTerms)}
               >
                 <View
-                  className={`w-5 h-5 rounded border-2 mr-3 items-center justify-center mt-0.5 ${
-                    agreeToTerms
-                      ? 'bg-primary border-primary'
-                      : 'bg-transparent border-foreground/20'
-                  }`}
+                  className={`w-5 h-5 rounded border-2 mr-3 items-center justify-center mt-0.5 ${agreeToTerms
+                    ? 'bg-primary border-primary'
+                    : 'bg-transparent border-foreground/20'
+                    }`}
                 >
                   {agreeToTerms && (
                     <Icon name="checkmark" size={14} color="#FFFFFF" />
@@ -186,18 +233,21 @@ export default function SignupScreen({ navigation }: any) {
 
               {/* Sign Up Button */}
               <TouchableOpacity
-                className={`rounded-2xl py-4 mt-6 shadow-lg ${
-                  agreeToTerms
-                    ? 'bg-primary shadow-primary/30'
-                    : 'bg-foreground/20'
-                }`}
+                className={`rounded-2xl py-4 mt-6 shadow-lg ${agreeToTerms && !isLoading
+                  ? 'bg-primary shadow-primary/30'
+                  : 'bg-foreground/20'
+                  }`}
                 onPress={handleSignup}
                 activeOpacity={0.8}
-                disabled={!agreeToTerms}
+                disabled={!agreeToTerms || isLoading}
               >
-                <Text className="text-white text-center text-base font-semibold">
-                  Sign Up
-                </Text>
+                {isLoading ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text className="text-white text-center text-base font-semibold">
+                    Sign Up
+                  </Text>
+                )}
               </TouchableOpacity>
 
               {/* Divider */}

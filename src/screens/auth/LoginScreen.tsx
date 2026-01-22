@@ -7,19 +7,51 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context"
 import Icon from 'react-native-vector-icons/Ionicons';
+import authService from '../../services/authService';
+import { useAuthStore } from '../../store/useAuthStore';
 
 export default function LoginScreen({ navigation }: any) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleLogin = () => {
-    // Add your login logic here
-    console.log('Login:', { email, password, rememberMe });
+  const { login } = useAuthStore();
+
+  const handleLogin = async () => {
+    // Validation
+    if (!email.trim()) {
+      Alert.alert('Error', 'Please enter your email');
+      return;
+    }
+    if (!password.trim()) {
+      Alert.alert('Error', 'Please enter your password');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      console.log("hello from here")
+      const response = await authService.login({
+        email: email.trim(),
+        password: password.trim()
+      });
+      console.log(response)
+      // Update Zustand store
+      login(response.user, response.accessToken);
+
+      // Navigation will be handled by your auth flow
+    } catch (error: any) {
+      Alert.alert('Login Failed', error.message || 'Invalid credentials');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -107,8 +139,8 @@ export default function LoginScreen({ navigation }: any) {
                 >
                   <View
                     className={`w-5 h-5 rounded border-2 mr-2 items-center justify-center ${rememberMe
-                        ? 'bg-primary border-primary'
-                        : 'bg-transparent border-foreground/20'
+                      ? 'bg-primary border-primary'
+                      : 'bg-transparent border-foreground/20'
                       }`}
                   >
                     {rememberMe && (
@@ -130,10 +162,16 @@ export default function LoginScreen({ navigation }: any) {
                 className="bg-primary rounded-2xl py-4 mt-8 shadow-lg shadow-primary/30"
                 onPress={handleLogin}
                 activeOpacity={0.8}
+                disabled={isLoading}
+                style={{ opacity: isLoading ? 0.7 : 1 }}
               >
-                <Text className="text-white text-center text-base font-semibold">
-                  Sign In
-                </Text>
+                {isLoading ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text className="text-white text-center text-base font-semibold">
+                    Sign In
+                  </Text>
+                )}
               </TouchableOpacity>
 
               {/* Divider */}
