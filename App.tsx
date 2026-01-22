@@ -1,9 +1,13 @@
 import "./global.css";
 import React from 'react';
-import { AppNavigator } from './src/navigation/AppNavigator';
+import { View, Text } from 'react-native';
+import { AppNavigator } from "./src/navigation/AppNavigator";
 
 const App = () => {
-  return <AppNavigator />;
+  return (
+    <AppNavigator/>
+    
+  )
 };
 
 export default App;
