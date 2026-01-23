@@ -1,8 +1,8 @@
 import React, { useEffect } from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
-import { colors, spacing, typography } from '../../constants/theme';
+import { View, Text, ScrollView, StyleSheet, Alert } from 'react-native';
+import { colors, spacing, typography, borderRadius } from '../../constants/theme';
 import { useSettingsStore } from '../../store/useSettingsStore';
-import { settingsService } from '../../services/settingsService';
+import { settingsService, UserSettings } from '../../services/settingsService';
 import {
   SettingsCard,
   OptionList,
@@ -12,10 +12,10 @@ import {
 
 // Reminder timing options
 const reminderOptions = [
-  { label: 'At scheduled time', value: 'at_time' },
-  { label: '15 minutes before', value: '15_min' },
-  { label: '30 minutes before', value: '30_min' },
-  { label: '1 hour before', value: '1_hour' },
+  { label: 'At scheduled time', value: 0 },
+  { label: '15 minutes before', value: 15 },
+  { label: '30 minutes before', value: 30 },
+  { label: '1 hour before', value: 60 },
 ];
 
 // Default follow-up time options
@@ -31,9 +31,9 @@ const followupTimeOptions = [
 /**
  * Format reminder timing for display
  */
-const formatReminderTiming = (value: string): string => {
+const formatReminderTiming = (value: number): string => {
   const option = reminderOptions.find((o) => o.value === value);
-  return option?.label || value;
+  return option?.label || `${value} minutes before`;
 };
 
 /**
@@ -49,18 +49,22 @@ const formatTime = (time: string): string => {
 const SettingsScreen: React.FC = () => {
   const {
     notificationsEnabled,
-    reminderTiming,
+    reminderOffset,
+    quietHoursEnabled,
     quietHoursStart,
     quietHoursEnd,
-    defaultFollowupTime,
+    defaultFollowUpTime,
     soundEnabled,
     setNotificationsEnabled,
-    setReminderTiming,
+    setReminderOffset,
+    setQuietHoursEnabled,
     setQuietHours,
-    setDefaultFollowupTime,
+    setDefaultFollowUpTime,
     setSoundEnabled,
     setSettings,
   } = useSettingsStore();
+
+  const [isSaving, setIsSaving] = React.useState(false);
 
   // Load settings from server on mount
   useEffect(() => {
@@ -77,11 +81,21 @@ const SettingsScreen: React.FC = () => {
   }, [setSettings]);
 
   // Save settings to server
-  const saveSettings = async (updates: Record<string, unknown>) => {
+  const saveSettings = async (updates: Partial<UserSettings>) => {
+    setIsSaving(true);
     try {
       await settingsService.updateSettings(updates);
     } catch (error) {
       console.warn('Failed to save settings:', error);
+      Alert.alert(
+        'Update Failed',
+        'Could not sync changes with the server. Please check your connection.'
+      );
+      // Re-fetch to sync local state with server
+      const settings = await settingsService.getSettings();
+      setSettings(settings);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -90,24 +104,31 @@ const SettingsScreen: React.FC = () => {
     saveSettings({ notificationsEnabled: enabled });
   };
 
-  const handleReminderTimingChange = (value: string) => {
-    setReminderTiming(value);
-    saveSettings({ reminderTiming: value });
+  const handleReminderTimingChange = (value: number) => {
+    setReminderOffset(value);
+    saveSettings({ reminderOffset: value });
   };
 
   const handleQuietHoursStartChange = (time: string) => {
     setQuietHours(time, quietHoursEnd);
-    saveSettings({ quietHoursStart: time });
+    // Send both start and end for atomic update
+    saveSettings({ quietHoursStart: time, quietHoursEnd });
   };
 
   const handleQuietHoursEndChange = (time: string) => {
     setQuietHours(quietHoursStart, time);
-    saveSettings({ quietHoursEnd: time });
+    // Send both start and end for atomic update
+    saveSettings({ quietHoursStart, quietHoursEnd: time });
   };
 
   const handleDefaultTimeChange = (time: string) => {
-    setDefaultFollowupTime(time);
-    saveSettings({ defaultFollowupTime: time });
+    setDefaultFollowUpTime(time);
+    saveSettings({ defaultFollowUpTime: time });
+  };
+
+  const handleQuietHoursToggle = (enabled: boolean) => {
+    setQuietHoursEnabled(enabled);
+    saveSettings({ quietHoursEnabled: enabled });
   };
 
   const handleSoundToggle = (enabled: boolean) => {
@@ -123,7 +144,14 @@ const SettingsScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
       >
         {/* Header */}
-        <Text style={styles.header}>Settings</Text>
+        <View style={styles.headerRow}>
+          <Text style={styles.header}>Settings</Text>
+          {isSaving && (
+            <View style={styles.savingBadge}>
+              <Text style={styles.savingText}>Saving...</Text>
+            </View>
+          )}
+        </View>
 
         {/* Notifications Toggle */}
         <SettingsCard
@@ -141,43 +169,56 @@ const SettingsScreen: React.FC = () => {
           icon="⏰"
           iconColor={colors.accent}
           title="Reminder timing"
-          subtitle={formatReminderTiming(reminderTiming)}
+          subtitle={formatReminderTiming(reminderOffset)}
           type="expandable"
         >
           <OptionList
-            options={reminderOptions}
-            selectedValue={reminderTiming}
-            onSelect={handleReminderTimingChange}
+            options={reminderOptions as any}
+            selectedValue={reminderOffset as any}
+            onSelect={handleReminderTimingChange as any}
           />
         </SettingsCard>
 
-        {/* Quiet Hours */}
+        {/* Quiet Hours Toggle */}
         <SettingsCard
           icon="🌙"
           iconColor="#6B5B95"
           title="Quiet hours"
-          subtitle={`${formatTime(quietHoursStart)} – ${formatTime(quietHoursEnd)}`}
-          type="expandable"
-        >
-          <TimeRangePicker
-            startTime={quietHoursStart}
-            endTime={quietHoursEnd}
-            onStartChange={handleQuietHoursStartChange}
-            onEndChange={handleQuietHoursEndChange}
-          />
-        </SettingsCard>
+          subtitle="Silence notifications during specific times"
+          type="toggle"
+          value={quietHoursEnabled}
+          onToggle={handleQuietHoursToggle}
+        />
+
+        {/* Quiet Hours Range */}
+        {quietHoursEnabled && (
+          <SettingsCard
+            icon="⌛"
+            iconColor="#6B5B95"
+            title="Quiet hours range"
+            subtitle={`${formatTime(quietHoursStart)} – ${formatTime(quietHoursEnd)}`}
+            type="expandable"
+          >
+            <TimeRangePicker
+              startTime={quietHoursStart}
+              endTime={quietHoursEnd}
+              onStartChange={handleQuietHoursStartChange}
+              onEndChange={handleQuietHoursEndChange}
+            />
+          </SettingsCard>
+        )}
 
         {/* Default Follow-up Time */}
         <SettingsCard
           icon="📅"
           iconColor={colors.success}
           title="Default follow-up time"
-          subtitle={formatTime(defaultFollowupTime)}
+          subtitle={formatTime(defaultFollowUpTime)}
           type="expandable"
         >
           <TimeGridPicker
             options={followupTimeOptions}
-            selectedValue={defaultFollowupTime}
+            selectedValue={defaultFollowUpTime}
             onSelect={handleDefaultTimeChange}
           />
         </SettingsCard>
@@ -217,12 +258,28 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xl,
     paddingBottom: spacing.xxl,
   },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.xl,
+    paddingHorizontal: spacing.lg,
+  },
   header: {
     fontSize: typography.title.fontSize,
     fontWeight: typography.title.fontWeight,
     color: colors.text,
-    marginBottom: spacing.xl,
-    paddingHorizontal: spacing.lg,
+  },
+  savingBadge: {
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: borderRadius.sm,
+  },
+  savingText: {
+    fontSize: 12,
+    color: colors.primary,
+    fontWeight: '600',
   },
   footer: {
     marginTop: spacing.xxl,

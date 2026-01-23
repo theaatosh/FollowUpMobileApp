@@ -2,10 +2,11 @@ import api from './api';
 
 export interface UserSettings {
     notificationsEnabled: boolean;
-    reminderTiming: string;
+    reminderOffset: number; // minutes before scheduled time
+    quietHoursEnabled: boolean;
     quietHoursStart: string;
     quietHoursEnd: string;
-    defaultFollowupTime: string;
+    defaultFollowUpTime: string;
     soundEnabled: boolean;
 }
 
