@@ -5,7 +5,7 @@ import SignUpScreen from '../screens/auth/SignUpScreen';
 const Stack = createStackNavigator();
 
 export const AuthNavigator = () => (
-    <Stack.Navigator>
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="SignUp" component={SignUpScreen} />
     </Stack.Navigator>

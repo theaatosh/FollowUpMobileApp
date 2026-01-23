@@ -12,3 +12,8 @@ export { FollowUpCard } from './dashboard/FollowUpCard';
 
 // UI Components
 export { FloatingActionButton } from './ui/FloatingActionButton';
+
+// Clients Components
+export { SearchBar } from './clients/SearchBar';
+export { FilterChips } from './clients/FilterChips';
+export { ClientCard } from './clients/ClientCard';

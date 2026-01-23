@@ -1,7 +1,18 @@
-import React, { useEffect } from 'react';
-import { View, Text, ScrollView, StyleSheet, Alert } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  Alert,
+  TouchableOpacity,
+  Modal,
+  Pressable
+} from 'react-native';
 import { colors, spacing, typography, borderRadius } from '../../constants/theme';
 import { useSettingsStore } from '../../store/useSettingsStore';
+import { useAuthStore } from '../../store/useAuthStore';
+import api from '../../services/api';
 import { settingsService, UserSettings } from '../../services/settingsService';
 import {
   SettingsCard,
@@ -64,7 +75,9 @@ const SettingsScreen: React.FC = () => {
     setSettings,
   } = useSettingsStore();
 
+  const { logout } = useAuthStore();
   const [isSaving, setIsSaving] = React.useState(false);
+  const [showLogoutModal, setShowLogoutModal] = React.useState(false);
 
   // Load settings from server on mount
   useEffect(() => {
@@ -134,6 +147,25 @@ const SettingsScreen: React.FC = () => {
   const handleSoundToggle = (enabled: boolean) => {
     setSoundEnabled(enabled);
     saveSettings({ soundEnabled: enabled });
+  };
+
+  const handleLogoutPress = () => {
+    setShowLogoutModal(true);
+  };
+
+  const handleLogoutCancel = () => {
+    setShowLogoutModal(false);
+  };
+
+  const handleLogoutConfirm = async () => {
+    setShowLogoutModal(false);
+    try {
+      await api.post('/auth/logout');
+    } catch (error) {
+      console.warn('Logout API call failed:', error);
+    } finally {
+      logout();
+    }
   };
 
   return (
@@ -234,6 +266,15 @@ const SettingsScreen: React.FC = () => {
           onToggle={handleSoundToggle}
         />
 
+        {/* Logout Button */}
+        <TouchableOpacity
+          style={styles.logoutButtonContainer}
+          onPress={handleLogoutPress}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.logoutButtonText}>Logout</Text>
+        </TouchableOpacity>
+
         {/* Version Footer */}
         <View style={styles.footer}>
           <Text style={styles.footerText}>FollowUp v1.0.0</Text>
@@ -242,6 +283,37 @@ const SettingsScreen: React.FC = () => {
           </Text>
         </View>
       </ScrollView>
+
+      {/* Logout Modal */}
+      <Modal
+        transparent
+        visible={showLogoutModal}
+        animationType="fade"
+        onRequestClose={handleLogoutCancel}
+      >
+        <Pressable style={styles.modalOverlay} onPress={handleLogoutCancel}>
+          <Pressable style={styles.modalContent} onPress={(e) => e.stopPropagation()}>
+            <Text style={styles.modalTitle}>Confirm Logout</Text>
+            <Text style={styles.modalMessage}>
+              Are you sure you want to logout?
+            </Text>
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.cancelButton]}
+                onPress={handleLogoutCancel}
+              >
+                <Text style={styles.cancelButtonText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.confirmLogoutButton]}
+                onPress={handleLogoutConfirm}
+              >
+                <Text style={styles.confirmLogoutButtonText}>Logout</Text>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 };
@@ -288,13 +360,91 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: typography.caption.fontSize,
-    color: colors.textMuted,
+    color: colors.textLight,
     fontWeight: '500',
   },
   footerSubtext: {
     fontSize: typography.small.fontSize,
     color: colors.textLight,
     marginTop: spacing.xs,
+  },
+
+  // Logout Button Styles
+  logoutButtonContainer: {
+    marginTop: spacing.xxl,
+    marginHorizontal: spacing.lg,
+    backgroundColor: '#FFFFFF',
+    paddingVertical: spacing.md + 4,
+    borderRadius: borderRadius.lg,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#F0F0F0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  logoutButtonText: {
+    color: colors.destructive,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+
+  // Modal Styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContent: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 24,
+    width: '85%',
+    maxWidth: 340,
+    alignItems: 'center',
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: colors.text,
+    marginBottom: 12,
+  },
+  modalMessage: {
+    fontSize: 16,
+    color: colors.textMuted,
+    textAlign: 'center',
+    marginBottom: 24,
+    lineHeight: 22,
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    gap: 12,
+    width: '100%',
+  },
+  modalButton: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  cancelButton: {
+    backgroundColor: '#F2F2F7',
+  },
+  cancelButtonText: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  confirmLogoutButton: {
+    backgroundColor: colors.destructive,
+  },
+  confirmLogoutButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });
 
