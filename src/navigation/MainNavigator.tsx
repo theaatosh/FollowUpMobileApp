@@ -15,6 +15,8 @@ import ClientDetailScreen from '../screens/clients/ClientDetailScreen';
 import SettingsScreen from "../screens/Settings/SettingsScreen";
 import { useAuthStore } from '../store/useAuthStore';
 import api from '../services/api';
+import { colors } from '../constants/theme';
+import Icon from 'react-native-vector-icons/Ionicons';
 
 const Tab = createBottomTabNavigator();
 const ClientStack = createStackNavigator();
@@ -106,10 +108,53 @@ export const MainNavigator = () => {
 
     return (
         <>
-            <Tab.Navigator screenOptions={screenOptions}>
-                <Tab.Screen name="Today" component={TodayScreen} />
-                <Tab.Screen name="ClientsTab" component={ClientSNavigator} />
-                <Tab.Screen name="Settings" component={SettingsScreen} />
+            <Tab.Navigator
+                screenOptions={({ route }) => ({
+                    headerRight: () => <HeaderLogoutButton onPress={handleLogoutPress} />,
+                    tabBarIcon: ({ focused, color, size }) => {
+                        let iconName: string = 'help-circle-outline';
+
+                        if (route.name === 'Today') {
+                            iconName = focused ? 'calendar' : 'calendar-outline';
+                        } else if (route.name === 'ClientsTab') {
+                            iconName = focused ? 'people' : 'people-outline';
+                        } else if (route.name === 'Settings') {
+                            iconName = focused ? 'settings' : 'settings-outline';
+                        }
+
+                        return <Icon name={iconName} size={size} color={color} />;
+                    },
+                    tabBarActiveTintColor: colors.primary,
+                    tabBarInactiveTintColor: colors.textMuted,
+                    tabBarStyle: {
+                        paddingBottom: 8,
+                        paddingTop: 8,
+                        height: 65,
+                        backgroundColor: '#FFFFFF',
+                        borderTopWidth: 1,
+                        borderTopColor: '#F0F0F0',
+                    },
+                    tabBarLabelStyle: {
+                        fontSize: 12,
+                        fontWeight: '500',
+                        marginBottom: 4,
+                    },
+                })}
+            >
+                <Tab.Screen
+                    name="Today"
+                    component={TodayScreen}
+                    options={{ title: 'Today' }}
+                />
+                <Tab.Screen
+                    name="ClientsTab"
+                    component={ClientSNavigator}
+                    options={{ title: 'Clients' }}
+                />
+                <Tab.Screen
+                    name="Settings"
+                    component={SettingsScreen}
+                />
             </Tab.Navigator>
 
             <LogoutModal
