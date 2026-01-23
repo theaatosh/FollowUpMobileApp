@@ -10,6 +10,7 @@ import {
   StatusBar
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Ionicons';
+import { useNavigation } from '@react-navigation/native';
 import { colors, spacing, typography, borderRadius } from '../../constants/theme';
 import {
   SearchBar,
@@ -21,6 +22,7 @@ import { Client } from '../../types/client';
 import { FilterValue } from '../../components/clients/FilterChips';
 
 const ClientScreen = () => {
+  const navigation = useNavigation<any>();
   const [clients, setClients] = useState<Client[]>([]);
   const [filteredClients, setFilteredClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
@@ -79,7 +81,7 @@ const ClientScreen = () => {
   }, [searchQuery, activeFilter, clients]);
 
   const handleAddClient = () => {
-    console.log('Add client pressed');
+    navigation.navigate('addClient');
   };
 
   const handleClientPress = (client: Client) => {

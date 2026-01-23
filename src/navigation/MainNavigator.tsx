@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
 import TodayScreen from '../screens/Today/TodayScreen';
 import ClientScreen from '../screens/clients/ClientScreen';
+import AddClientScreen from '../screens/clients/AddClientScreen';
 import ClientDetailScreen from '../screens/clients/ClientDetailScreen';
 import SettingsScreen from "../screens/Settings/SettingsScreen";
 import { colors } from '../constants/theme';
@@ -17,6 +18,11 @@ const ClientSNavigator = () => (
     <ClientStack.Navigator screenOptions={{ headerShown: false }}>
         <ClientStack.Screen name="clients" component={ClientScreen} />
         <ClientStack.Screen name="clientDetail" component={ClientDetailScreen} />
+        <ClientStack.Screen
+            name="addClient"
+            component={AddClientScreen}
+            options={{ presentation: 'modal' }}
+        />
     </ClientStack.Navigator>
 );
 

@@ -17,3 +17,5 @@ export { FloatingActionButton } from './ui/FloatingActionButton';
 export { SearchBar } from './clients/SearchBar';
 export { FilterChips } from './clients/FilterChips';
 export { ClientCard } from './clients/ClientCard';
+export { FormInput } from './clients/FormInput';
+export { StatusPicker } from './clients/StatusPicker';

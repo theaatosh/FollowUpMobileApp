@@ -2,7 +2,7 @@
  * Client related TypeScript types
  */
 
-export type ClientStatus = 'active' | 'lead' | 'inactive';
+export type ClientStatus = 'active' | 'lead' | 'inactive' | 'closed';
 
 export interface Client {
     id: string;
