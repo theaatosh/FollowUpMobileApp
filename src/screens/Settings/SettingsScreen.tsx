@@ -13,6 +13,7 @@ import { colors, spacing, typography, borderRadius } from '../../constants/theme
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import api from '../../services/api';
+import authService from '../../services/authService';
 import { settingsService, UserSettings } from '../../services/settingsService';
 import {
   SettingsCard,
@@ -78,6 +79,8 @@ const SettingsScreen: React.FC = () => {
   const { logout } = useAuthStore();
   const [isSaving, setIsSaving] = React.useState(false);
   const [showLogoutModal, setShowLogoutModal] = React.useState(false);
+
+  console.log('SettingsScreen render, showLogoutModal:', showLogoutModal);
 
   // Load settings from server on mount
   useEffect(() => {
@@ -150,19 +153,22 @@ const SettingsScreen: React.FC = () => {
   };
 
   const handleLogoutPress = () => {
+    console.log('Logout button pressed');
     setShowLogoutModal(true);
   };
 
   const handleLogoutCancel = () => {
+    console.log('Logout cancelled');
     setShowLogoutModal(false);
   };
 
   const handleLogoutConfirm = async () => {
+    console.log('Logout confirmed');
     setShowLogoutModal(false);
     try {
-      await api.post('/auth/logout');
+      await authService.logout();
     } catch (error) {
-      console.warn('Logout API call failed:', error);
+      console.warn('Logout failed:', error);
     } finally {
       logout();
     }

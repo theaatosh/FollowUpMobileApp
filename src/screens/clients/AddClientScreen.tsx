@@ -17,6 +17,8 @@ import { colors, spacing, borderRadius } from '../../constants/theme';
 import { FormInput, StatusPicker } from '../../components';
 import { clientService } from '../../services/clientService';
 import { ClientStatus } from '../../types/client';
+import { clientSchema } from '../../types/clientSchema';
+import { z } from 'zod';
 
 const AddClientScreen = () => {
     const navigation = useNavigation();
@@ -25,26 +27,47 @@ const AddClientScreen = () => {
     const [email, setEmail] = useState('');
     const [status, setStatus] = useState<ClientStatus>('lead');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
     const handleClose = () => {
         navigation.goBack();
     };
 
     const handleAddClient = async () => {
-        if (!name.trim()) {
-            Alert.alert('Required field', 'Please enter the client name.');
+        setErrors({});
+
+        const formData = {
+            name: name.trim(),
+            phone: phone.trim(),
+            email: email.trim(),
+            status,
+        };
+
+        const result = clientSchema.safeParse(formData);
+
+        if (!result.success) {
+            const fieldErrors = result.error.flatten().fieldErrors;
+            const formattedErrors: { [key: string]: string } = {};
+
+            Object.keys(fieldErrors).forEach((key) => {
+                const messages = fieldErrors[key as keyof typeof fieldErrors];
+                if (messages && messages.length > 0) {
+                    formattedErrors[key] = messages[0];
+                }
+            });
+
+            setErrors(formattedErrors);
             return;
         }
 
         setIsSubmitting(true);
         try {
-            await clientService.createClient({
-                name: name.trim(),
-                phone: phone.trim(),
-                email: email.trim(),
-                status,
-            });
-            navigation.goBack();
+            await clientService.createClient(result.data);
+            Alert.alert(
+                'Success',
+                'Client added successfully!',
+                [{ text: 'OK', onPress: () => navigation.goBack() }]
+            );
         } catch (error) {
             console.error('Error creating client:', error);
             Alert.alert('Error', 'Could not create client. Please try again.');
@@ -77,28 +100,40 @@ const AddClientScreen = () => {
                         label="Name"
                         required
                         value={name}
-                        onChangeText={setName}
+                        onChangeText={(text) => {
+                            setName(text);
+                            if (errors.name) setErrors(prev => ({ ...prev, name: '' }));
+                        }}
                         placeholder="Client name"
                         icon="person-outline"
                         autoCapitalize="words"
+                        error={errors.name}
                     />
 
                     <FormInput
                         label="Phone"
                         value={phone}
-                        onChangeText={setPhone}
+                        onChangeText={(text) => {
+                            setPhone(text);
+                            if (errors.phone) setErrors(prev => ({ ...prev, phone: '' }));
+                        }}
                         placeholder="+1 (555) 123-4567"
                         icon="call-outline"
                         keyboardType="phone-pad"
+                        error={errors.phone}
                     />
 
                     <FormInput
                         label="Email"
                         value={email}
-                        onChangeText={setEmail}
+                        onChangeText={(text) => {
+                            setEmail(text);
+                            if (errors.email) setErrors(prev => ({ ...prev, email: '' }));
+                        }}
                         placeholder="client@example.com"
                         icon="mail-outline"
                         keyboardType="email-address"
+                        error={errors.email}
                     />
 
                     <StatusPicker

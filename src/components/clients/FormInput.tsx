@@ -10,6 +10,7 @@ interface FormInputProps {
     placeholder?: string;
     icon?: string;
     required?: boolean;
+    error?: string;
     keyboardType?: 'default' | 'email-address' | 'phone-pad';
     autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
 }
@@ -21,6 +22,7 @@ export const FormInput: React.FC<FormInputProps> = ({
     placeholder,
     icon,
     required,
+    error,
     keyboardType = 'default',
     autoCapitalize = 'none',
 }) => {
@@ -29,12 +31,15 @@ export const FormInput: React.FC<FormInputProps> = ({
             <Text style={styles.label}>
                 {label} {required && <Text style={styles.required}>*</Text>}
             </Text>
-            <View style={styles.inputWrapper}>
+            <View style={[
+                styles.inputWrapper,
+                error ? styles.inputError : null
+            ]}>
                 {icon && (
                     <Icon
                         name={icon}
                         size={20}
-                        color={colors.textLight}
+                        color={error ? colors.destructive : colors.textLight}
                         style={styles.icon}
                     />
                 )}
@@ -48,6 +53,9 @@ export const FormInput: React.FC<FormInputProps> = ({
                     autoCapitalize={autoCapitalize}
                 />
             </View>
+            {error ? (
+                <Text style={styles.errorText}>{error}</Text>
+            ) : null}
         </View>
     );
 };
@@ -73,6 +81,12 @@ const styles = StyleSheet.create({
         borderRadius: borderRadius.lg,
         paddingHorizontal: spacing.md,
         height: 56,
+        borderWidth: 1,
+        borderColor: 'transparent',
+    },
+    inputError: {
+        borderColor: colors.destructive,
+        backgroundColor: '#FEF2F2', // Very light red background on error
     },
     icon: {
         marginRight: spacing.sm,
@@ -82,5 +96,11 @@ const styles = StyleSheet.create({
         fontSize: 16,
         color: colors.text,
         height: '100%',
+    },
+    errorText: {
+        color: colors.destructive,
+        fontSize: 12,
+        marginTop: 4,
+        marginLeft: 4,
     },
 });
